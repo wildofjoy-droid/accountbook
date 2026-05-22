@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>记账本</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            grid-auto-rows: max-content;
+        }
+
+        @media (max-width: 1024px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 毛玻璃风格 */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            color: white;
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 12px 15px;
+            color: white;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .glass-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .glass-input:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+        }
+
+        .glass-select {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            padding: 12px 15px;
+            color: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .glass-select:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            outline: none;
+        }
+
+        .glass-select option {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-danger {
+            background: rgba(255, 71, 87, 0.3);
+            color: #ff9fa8;
+            border: 1px solid rgba(255, 71, 87, 0.5);
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 71, 87, 0.5);
+        }
+
+        .btn-mini {
+            padding: 8px 12px;
+            font-size: 12px;
+            min-width: auto;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 10px;
+            margin-left: 10px;
+        }
+
+        .btn-mini:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        h1 {
+            font-size: 28px;
+            grid-column: 1 / -1;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px; /* 统一间距 */
+            margin-bottom: 16px;
+        }
+
+        .stats-grid .stat-item {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 18px; /* 统一内边距 */
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-height: 72px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.85;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin: 0;
+        }
+
+        .stat-value {
+            font-size: 22px;
+            font-weight: 800;
+            margin-top: 4px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0.9;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr;
+        }
+
+        .account-list {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .account-list-group {
+            display: grid;
+            gap: 8px;
+        }
+
+        .group-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            cursor: pointer;
+            transition: background 0.25s ease;
+        }
+
+        .group-header:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .group-header .group-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .group-header .group-meta {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .account-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+        }
+
+        .account-items.collapsed {
+            display: none;
+        }
+
+        .account-item.compact {
+            padding: 10px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            min-width: unset;
+        }
+
+        /* 紧凑的添加账户表单 */
+        .compact-accounts .compact-row {
+            display: grid;
+            grid-template-columns: 160px 1fr 120px 120px;
+            gap: 8px;
+            align-items: end;
+            margin-bottom: 10px;
+        }
+
+        .compact-accounts .form-group { margin-bottom: 6px; }
+        .compact-accounts .glass-input, .compact-accounts .glass-select {
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+        .compact-accounts .btn { padding: 8px 12px; font-size: 13px; }
+
+        .account-operations-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .operation-card {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 0;
+        }
+
+        .operation-card .btn {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .operation-card .toggle-panel {
+            display: none;
+        }
+
+        .operation-card .toggle-panel.open {
+            display: block;
+            margin-top: 10px;
+        }
+
+        .account-item {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .account-item:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateX(5px);
+        }
+
+        .account-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .account-item.debt-account {
+            border-left: 3px solid rgba(255, 159, 168, 0.6);
+        }
+
+        .account-delete {
+            width: 24px;
+            height: 24px;
+            min-width: 24px;
+            padding: 0;
+            border-radius: 50%;
+            font-size: 12px;
+            line-height: 1;
+            border: none;
+            background: transparent;
+            color: #ff9fa8;
+        }
+
+        .account-delete:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .account-type-select {
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .account-item.compact .account-type-select {
+            width: auto;
+            margin-top: 0;
+            margin-left: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 8px;
+        }
+
+        .account-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .account-balance {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .transaction-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .transaction-filter {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            opacity: 0.95;
+        }
+
+        .transaction-filter input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: #667eea;
+            cursor: pointer;
+        }
+
+        .transaction-item {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 12px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .transaction-info {
+            flex: 1;
+        }
+
+        .transaction-category {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-bottom: 4px;
+        }
+
+        .transaction-account {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .transaction-amount {
+            font-weight: 700;
+            font-size: 14px;
+            min-width: 80px;
+            text-align: right;
+            margin-right: 10px;
+        }
+
+        .transaction-amount.income {
+            color: #90ee90;
+        }
+
+        .transaction-amount.expense {
+            color: #ff9fa8;
+        }
+
+        .transaction-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .category-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.15);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-right: 5px;
+        }
+
+        .transfer-form {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .total-assets {
+            font-size: 32px;
+            font-weight: 700;
+            margin: 10px 0;
+            background: linear-gradient(135deg, #90ee90 0%, #87ceeb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .currency-label {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            opacity: 0.7;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+            margin-top: 10px;
+        }
+
+        /* 自定义滚动条 */
+        .transaction-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .transaction-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .transaction-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .transaction-list::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .section {
+            grid-column: auto;
+        }
+
+        .section.full {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 记账本</h1>
+
+        <!-- 账户管理 -->
+        <div class="section glass-card compact-accounts">
+            <h2>账户管理</h2>
+            <div class="account-operations-grid">
+                <div class="operation-card">
+                    <button id="toggleAddAccountBtn" class="btn btn-secondary" onclick="toggleAddAccountPanel()">新增账户</button>
+                    <div id="addAccountPanel" class="toggle-panel">
+                        <div class="form-row compact-row">
+                            <div class="form-group">
+                                <label>账户类型</label>
+                                <select id="accountType" class="glass-select" onchange="updateAccountInput()">
+                                    <option value="asset">💰 资产账户</option>
+                                    <option value="活期储蓄">🏦 活期储蓄</option>
+                                    <option value="理财">📈 理财</option>
+                                    <option value="股票">📊 股票</option>
+                                    <option value="保险">🛡️ 保险</option>
+                                    <option value="房贷">🏠 房贷</option>
+                                    <option value="信用卡">💳 信用卡</option>
+                                    <option value="花呗">🛍️ 花呗</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label id="accountNameLabel">账户名称</label>
+                                <input type="text" id="accountName" class="glass-input" placeholder="如：工资卡、零花钱">
+                            </div>
+                            <div class="form-group">
+                                <label>初始余额</label>
+                                <input type="number" id="accountBalance" class="glass-input" placeholder="0.00" step="0.01" min="0">
+                            </div>
+                            <div class="form-group" style="align-self:end; margin-left:6px;">
+                                <button class="btn btn-primary" onclick="addAccount()">➕ 添加账户</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="operation-card">
+                    <button id="toggleAccountTypeBtn" class="btn btn-secondary" onclick="toggleAccountTypePanel()">修改账户类型</button>
+                    <div id="accountTypePanel" class="toggle-panel">
+                        <div class="form-row compact-row">
+                            <div class="form-group">
+                                <label>修改账户</label>
+                                <select id="accountTypeChangeSelect" class="glass-select"></select>
+                            </div>
+                            <div class="form-group">
+                                <label>修改为类型</label>
+                                <select id="newAccountType" class="glass-select">
+                                    <option value="asset">💰 资产账户</option>
+                                    <option value="活期储蓄">🏦 活期储蓄</option>
+                                    <option value="理财">📈 理财</option>
+                                    <option value="股票">📊 股票</option>
+                                    <option value="保险">🛡️ 保险</option>
+                                    <option value="房贷">🏠 房贷</option>
+                                    <option value="信用卡">💳 信用卡</option>
+                                    <option value="花呗">🛍️ 花呗</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="align-self:end; margin-left:6px;">
+                                <button class="btn btn-secondary" onclick="changeAccountTypeFromManager()">修改类型</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="operation-card">
+                    <button id="toggleAdjustAccountBtn" class="btn btn-secondary" onclick="toggleAdjustAccountPanel()">账户余额调整</button>
+                    <div id="adjustAccountPanel" class="toggle-panel">
+                        <div class="form-group">
+                            <label>账户余额调整</label>
+                            <div class="form-row">
+                                <select id="adjustAccountSelect" class="glass-select"></select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>目标余额</label>
+                            <input type="number" id="adjustBalance" class="glass-input" placeholder="0.00" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>调整备注</label>
+                            <input type="text" id="adjustRemark" class="glass-input" placeholder="如：手动校准、导入余额">
+                        </div>
+                        <button class="btn btn-secondary" onclick="adjustAccountBalance()">调整余额并自动生成记录</button>
+                    </div>
+                </div>
+            </div>
+            <div class="account-list" id="accountList"></div>
+        </div>
+
+        <!-- 数据统计 -->
+        <div class="section glass-card">
+            <h2>📊 财务统计</h2>
+            <div class="stat-item">
+                <div class="stat-label">总资产</div>
+                <div class="total-assets" id="totalAssets">¥0.00</div>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-label">净资产</div>
+                    <div class="stat-value" id="netAssets" style="color: #87ceeb;">¥0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">总负债</div>
+                    <div class="stat-value" id="totalDebts" style="color: #ff9fa8;">¥0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">收入</div>
+                    <div class="stat-value" id="totalIncome" style="color: #90ee90;">¥0.00</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">支出</div>
+                    <div class="stat-value" id="totalExpense" style="color: #ff9fa8;">¥0.00</div>
+                </div>
+            </div>
+            <div style="margin-top:12px; display:flex; align-items:center; gap:12px;">
+                <label style="font-size:13px; opacity:0.85;">按月统计：</label>
+                <input type="month" id="statsMonth" class="glass-input" style="width:150px;" onchange="updateStats()">
+                <div style="display:flex; gap:12px; align-items:center; margin-left:8px;">
+                    <div>
+                        <div class="stat-label">月收入</div>
+                        <div class="stat-value" id="monthlyIncome" style="color:#90ee90;">¥0.00</div>
+                    </div>
+                    <div>
+                        <div class="stat-label">月支出</div>
+                        <div class="stat-value" id="monthlyExpense" style="color:#ff9fa8;">¥0.00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 记账表单 -->
+        <div class="section glass-card">
+            <h2>记录交易</h2>
+            <div class="form-group">
+                <label>选择账户</label>
+                <select id="accountSelect" class="glass-select">
+                    <option value="">-- 选择账户 --</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>交易类型</label>
+                <div class="form-row">
+                    <button class="btn btn-secondary" id="typeIncome" data-type="income" onclick="setType('income')" style="background: rgba(144, 238, 144, 0.2); border: 1px solid rgba(144, 238, 144, 0.5);">💵 收入</button>
+                    <button class="btn btn-secondary" id="typeExpense" data-type="expense" onclick="setType('expense')">💸 支出</button>
+                </div>
+            </div>
+            <div class="form-group" id="categoryGroup" style="display:none;">
+                <label>支出类别</label>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <select id="categorySelect" class="glass-select" style="flex:1;"></select>
+                    <button type="button" class="btn-mini" onclick="addExpenseCategory()">+ 新增类别</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>金额</label>
+                <input type="number" id="amount" class="glass-input" placeholder="0.00" step="0.01" min="0">
+            </div>
+            <div class="form-group">
+                <label>备注 (可选)</label>
+                <input type="text" id="remark" class="glass-input" placeholder="输入备注信息">
+            </div>
+            <button id="recordBtn" class="btn btn-primary" onclick="recordTransaction()">✅ 记录</button>
+        </div>
+
+        <!-- 账户转账 -->
+        <div class="section glass-card">
+            <h2>💸 转账</h2>
+            <div class="transfer-form">
+                <div class="form-group">
+                    <label>转出账户</label>
+                    <select id="transferFrom" class="glass-select">
+                        <option value="">-- 选择转出账户 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>转入账户</label>
+                    <select id="transferTo" class="glass-select">
+                        <option value="">-- 选择转入账户 --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>转账金额</label>
+                    <input type="number" id="transferAmount" class="glass-input" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <button class="btn btn-primary" onclick="transferMoney()">🔄 确认转账</button>
+            </div>
+        </div>
+
+        <!-- 交易记录 -->
+        <div class="section full glass-card">
+            <h2>📝 交易记录</h2>
+            <div class="transaction-filter">
+                <label>按类别筛选：</label>
+                <select id="transactionCategoryFilter" class="glass-select" onchange="updateTransactionList()">
+                    <option value="all">全部类别</option>
+                    <option value="教育">📚 教育</option>
+                    <option value="娱乐">🎮 娱乐</option>
+                    <option value="旅游">✈️ 旅游</option>
+                    <option value="日常">🛒 日常</option>
+                    <option value="借贷">💳 借贷</option>
+                    <option value="购物">🛍️ 购物</option>
+                </select>
+                <span style="opacity:0.7; font-size:13px;">选择后仅显示对应类别的交易</span>
+            </div>
+            <div class="transaction-list" id="transactionList">
+                <div class="empty-state">
+                    <p>暂无交易记录</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let accounts = JSON.parse(localStorage.getItem('accounts')) || [];
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+        let currentType = 'income';
+        let selectedAccountId = null;
+        let expenseCategories = JSON.parse(localStorage.getItem('expenseCategories')) || ['教育','娱乐','旅游','日常','借贷','购物'];
+        let accountGroupCollapsed = {};
+        let accountTypePanelOpen = false;
+        let addAccountPanelOpen = false;
+        let adjustAccountPanelOpen = false;
+
+        // 更新账户输入框提示
+        function updateAccountInput() {
+            const type = document.getElementById('accountType').value;
+            const label = document.getElementById('accountNameLabel');
+            const input = document.getElementById('accountName');
+            
+            if (type === 'asset') {
+                label.textContent = '账户名称';
+                input.placeholder = '如：工资卡、零花钱';
+            } else if (type === '房贷') {
+                label.textContent = '房贷名称';
+                input.placeholder = '如：工行房贷、建行房贷';
+            } else if (type === '信用卡') {
+                label.textContent = '信用卡名称';
+                input.placeholder = '如：工行信用卡、招商信用卡';
+            } else if (type === '花呗') {
+                label.textContent = '花呗名称';
+                input.placeholder = '如：支付宝花呗';
+            } else if (type === '活期储蓄') {
+                label.textContent = '活期储蓄名称';
+                input.placeholder = '如：招商活期、建设活期';
+            } else if (type === '理财') {
+                label.textContent = '理财产品名称';
+                input.placeholder = '如：余额宝、基金';
+            } else if (type === '股票') {
+                label.textContent = '股票投资名称';
+                input.placeholder = '如：A股、港股';
+            } else if (type === '保险') {
+                label.textContent = '保险名称';
+                input.placeholder = '如：寿险、健康险';
+            }
+        }
+
+        // 保存数据到 localStorage
+        function saveData() {
+            localStorage.setItem('accounts', JSON.stringify(accounts));
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+            updateUI();
+        }
+
+        // 清空收入记录功能已移除
+
+        // 添加账户
+        function addAccount() {
+            const type = document.getElementById('accountType').value;
+            const name = document.getElementById('accountName').value.trim();
+            const balanceValue = parseFloat(document.getElementById('accountBalance').value);
+            const balance = Number.isFinite(balanceValue) && balanceValue >= 0 ? balanceValue : 0;
+
+            if (!name) {
+                alert('请输入账户名称');
+                return;
+            }
+            if (accounts.some(acc => acc.name === name && acc.type === type)) {
+                alert('账户已存在');
+                return;
+            }
+
+            const account = {
+                id: Date.now(),
+                name: name,
+                type: type,
+                balance: balance,
+                createdTime: new Date().toLocaleString()
+            };
+            accounts.push(account);
+            document.getElementById('accountName').value = '';
+            document.getElementById('accountBalance').value = '';
+            saveData();
+        }
+
+        // 删除账户
+        function deleteAccount(id) {
+            if (confirm('确定删除该账户吗？此操作不可撤销。')) {
+                accounts = accounts.filter(acc => acc.id !== id);
+                transactions = transactions.filter(t => t.accountId !== id && t.fromAccountId !== id);
+                selectedAccountId = null;
+                saveData();
+            }
+        }
+
+        // 选择交易类型
+        function setType(type) {
+            currentType = type;
+            document.getElementById('typeIncome').style.background = type === 'income' ? 'rgba(144, 238, 144, 0.2)' : 'rgba(255, 255, 255, 0.1)';
+            document.getElementById('typeIncome').style.borderColor = type === 'income' ? 'rgba(144, 238, 144, 0.5)' : 'rgba(255, 255, 255, 0.3)';
+            document.getElementById('typeExpense').style.background = type === 'expense' ? 'rgba(255, 159, 168, 0.2)' : 'rgba(255, 255, 255, 0.1)';
+            document.getElementById('typeExpense').style.borderColor = type === 'expense' ? 'rgba(255, 159, 168, 0.5)' : 'rgba(255, 255, 255, 0.3)';
+            document.getElementById('categoryGroup').style.display = type === 'expense' ? 'block' : 'none';
+        }
+
+        // 记录交易
+        function recordTransaction() {
+            const accountId = document.getElementById('accountSelect').value;
+            const amount = parseFloat(document.getElementById('amount').value);
+            const remark = document.getElementById('remark').value;
+            const debtTypes = ['房贷', '信用卡', '花呗'];
+
+            if (!accountId) {
+                alert('请选择账户');
+                return;
+            }
+            if (!amount || amount <= 0) {
+                alert('请输入有效金额');
+                return;
+            }
+
+            const account = accounts.find(acc => acc.id == accountId);
+            let category = '';
+            if (currentType === 'expense') {
+                category = document.getElementById('categorySelect').value;
+                if (debtTypes.includes(account.type)) {
+                    account.balance += amount;
+                } else {
+                    account.balance -= amount;
+                }
+            } else {
+                if (debtTypes.includes(account.type)) {
+                    account.balance -= amount;
+                } else {
+                    account.balance += amount;
+                }
+            }
+
+            const transaction = {
+                id: Date.now(),
+                accountId: accountId,
+                accountName: account.name,
+                type: currentType,
+                amount: amount,
+                source: 'manual',
+                category: category,
+                remark: remark,
+                time: new Date().toLocaleString(),
+                isoTime: new Date().toISOString()
+            };
+
+            transactions.unshift(transaction);
+            document.getElementById('amount').value = '';
+            document.getElementById('remark').value = '';
+            saveData();
+        }
+
+        // 余额调整并自动生成收入或支出
+        function adjustAccountBalance() {
+            const accountId = document.getElementById('adjustAccountSelect').value;
+            const targetBalance = parseFloat(document.getElementById('adjustBalance').value);
+
+            if (!accountId) {
+                alert('请选择要调整的账户');
+                return;
+            }
+            if (!Number.isFinite(targetBalance)) {
+                alert('请输入有效的目标余额');
+                return;
+            }
+
+            const account = accounts.find(acc => acc.id == accountId);
+            const diff = targetBalance - account.balance;
+            if (diff === 0) {
+                alert('目标余额与当前余额相同，无需调整');
+                return;
+            }
+
+            account.balance = targetBalance;
+            const remarkInput = document.getElementById('adjustRemark').value.trim();
+            const remark = remarkInput || '余额调整';
+
+            const type = diff > 0 ? 'income' : 'expense';
+            const amount = Math.abs(diff);
+            const category = '余额调整';
+
+            const transaction = {
+                id: Date.now(),
+                accountId: accountId,
+                accountName: account.name,
+                type: type,
+                amount: amount,
+                source: 'adjust',
+                category: category,
+                remark: remark,
+                time: new Date().toLocaleString(),
+                isoTime: new Date().toISOString()
+            };
+
+            transactions.unshift(transaction);
+            document.getElementById('adjustBalance').value = '';
+            document.getElementById('adjustRemark').value = '';
+            saveData();
+            alert('已根据目标余额自动生成一条调整记录');
+        }
+
+        // 删除交易记录
+        function deleteTransaction(id) {
+            if (confirm('确定删除该记录吗？')) {
+                const transaction = transactions.find(t => t.id === id);
+                const account = accounts.find(acc => acc.id == transaction.accountId);
+                const debtTypes = ['房贷', '信用卡', '花呗'];
+
+                if (transaction.type === 'income') {
+                    if (debtTypes.includes(account.type)) {
+                        account.balance += transaction.amount;
+                    } else {
+                        account.balance -= transaction.amount;
+                    }
+                } else if (transaction.type === 'expense') {
+                    if (debtTypes.includes(account.type)) {
+                        account.balance -= transaction.amount;
+                    } else {
+                        account.balance += transaction.amount;
+                    }
+                }
+
+                transactions = transactions.filter(t => t.id !== id);
+                saveData();
+            }
+        }
+
+        // 转账
+        function transferMoney() {
+            const fromId = document.getElementById('transferFrom').value;
+            const toId = document.getElementById('transferTo').value;
+            const amount = parseFloat(document.getElementById('transferAmount').value);
+
+            if (!fromId || !toId) {
+                alert('请选择转出和转入账户');
+                return;
+            }
+            if (fromId === toId) {
+                alert('不能转给同一账户');
+                return;
+            }
+            if (!amount || amount <= 0) {
+                alert('请输入有效金额');
+                return;
+            }
+
+            const fromAccount = accounts.find(acc => acc.id == fromId);
+            const toAccount = accounts.find(acc => acc.id == toId);
+
+            if (fromAccount.balance < amount) {
+                alert(`${fromAccount.name} 余额不足`);
+                return;
+            }
+
+            fromAccount.balance -= amount;
+            toAccount.balance += amount;
+
+            const transaction = {
+                id: Date.now(),
+                type: 'transfer',
+                fromAccountId: fromId,
+                fromAccountName: fromAccount.name,
+                toAccountId: toId,
+                toAccountName: toAccount.name,
+                amount: amount,
+                time: new Date().toLocaleString(),
+                isoTime: new Date().toISOString()
+            };
+
+            transactions.unshift(transaction);
+            document.getElementById('transferAmount').value = '';
+            saveData();
+        }
+
+        // 更新 UI
+        function getCategoryLabel(category) {
+            const labels = {
+                '教育': '📚 教育',
+                '娱乐': '🎮 娱乐',
+                '旅游': '✈️ 旅游',
+                '日常': '🛒 日常',
+                '借贷': '💳 借贷',
+                '购物': '🛍️ 购物'
+            };
+            return labels[category] || category;
+        }
+
+        function renderCategoryOptions() {
+            const categorySelect = document.getElementById('categorySelect');
+            if (categorySelect) {
+                categorySelect.innerHTML = expenseCategories.map(cat => `<option value="${cat}">${getCategoryLabel(cat)}</option>`).join('');
+            }
+            const categoryFilter = document.getElementById('transactionCategoryFilter');
+            if (categoryFilter) {
+                const selected = categoryFilter.value || 'all';
+                categoryFilter.innerHTML = `<option value="all">全部类别</option>` + expenseCategories.map(cat => `<option value="${cat}">${getCategoryLabel(cat)}</option>`).join('');
+                if ([...categoryFilter.options].some(opt => opt.value === selected)) {
+                    categoryFilter.value = selected;
+                } else {
+                    categoryFilter.value = 'all';
+                }
+            }
+        }
+
+        function addExpenseCategory() {
+            const newCategory = prompt('请输入新的支出类别名称');
+            if (!newCategory) return;
+            const trimmed = newCategory.trim();
+            if (!trimmed) return;
+            if (expenseCategories.includes(trimmed)) {
+                alert('该类别已存在');
+                return;
+            }
+            expenseCategories.push(trimmed);
+            localStorage.setItem('expenseCategories', JSON.stringify(expenseCategories));
+            renderCategoryOptions();
+            const categorySelect = document.getElementById('categorySelect');
+            if (categorySelect) categorySelect.value = trimmed;
+        }
+
+        function updateUI() {
+            updateAccountList();
+            updateAccountSelects();
+            renderCategoryOptions();
+            updateStats();
+            updateTransactionList();
+        }
+
+        function toggleAccountGroup(typeKey) {
+            accountGroupCollapsed[typeKey] = !accountGroupCollapsed[typeKey];
+            updateAccountList();
+        }
+
+        // 更新账户列表
+        function updateAccountList() {
+            const list = document.getElementById('accountList');
+            if (accounts.length === 0) {
+                list.innerHTML = '<div class="empty-state"><p>暂无账户</p></div>';
+                return;
+            }
+
+            // 按类型分组并紧凑排列
+            const typeOrder = ['asset','活期储蓄','理财','股票','保险','房贷','信用卡','花呗'];
+            const debtTypes = ['房贷', '信用卡', '花呗'];
+
+            const groups = typeOrder.map(typeKey => {
+                const groupAccounts = accounts.filter(acc => (acc.type ? acc.type.toString().trim() : '') === typeKey);
+                if (groupAccounts.length === 0) return '';
+                const typeLabel = typeKey === 'asset' ? '资产' : typeKey;
+                const groupCount = groupAccounts.length;
+                const isCollapsed = accountGroupCollapsed[typeKey] !== false;
+
+                const itemsHtml = groupAccounts.map(acc => {
+                    const accountType = acc.type ? acc.type.toString().trim() : '';
+                    const isDebt = debtTypes.includes(accountType);
+                    const balanceDisplay = `¥${acc.balance.toFixed(2)}`;
+
+                    return `
+                        <div class="account-item compact ${selectedAccountId === acc.id ? 'active' : ''} ${isDebt ? 'debt-account' : ''}" onclick="selectAccount(${acc.id})">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span class="account-name">${acc.name}</span>
+                                    <span class="category-badge">${accountType === 'asset' ? '资产' : accountType}</span>
+                                </div>
+                            </div>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span class="account-balance">${balanceDisplay}</span>
+                                <button class="btn btn-danger account-delete" onclick="event.stopPropagation(); deleteAccount(${acc.id})">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="account-list-group">
+                        <div class="group-header" onclick="toggleAccountGroup('${typeKey}')">
+                            <div class="group-title">
+                                <span>${isCollapsed ? '▶' : '▼'}</span>
+                                <span>${typeLabel}</span>
+                            </div>
+                            <div class="group-meta">${groupCount} 个账户</div>
+                        </div>
+                        <div class="account-items ${isCollapsed ? 'collapsed' : ''}">${itemsHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            list.innerHTML = groups || '<div class="empty-state"><p>暂无账户</p></div>';
+        }
+
+        // 更改账户类型
+        function changeAccountType(id, type) {
+            const account = accounts.find(acc => acc.id === id);
+            if (!account) return;
+            account.type = type ? type.toString().trim() : type;
+            saveData();
+        }
+
+        function changeAccountTypeFromManager() {
+            const accountId = document.getElementById('accountTypeChangeSelect').value;
+            const newType = document.getElementById('newAccountType').value;
+            if (!accountId) {
+                alert('请先选择一个账户');
+                return;
+            }
+            changeAccountType(accountId, newType);
+            alert('账户类型已更新');
+        }
+
+        function toggleAccountTypePanel() {
+            accountTypePanelOpen = !accountTypePanelOpen;
+            const panel = document.getElementById('accountTypePanel');
+            const button = document.getElementById('toggleAccountTypeBtn');
+            if (panel) panel.classList.toggle('open', accountTypePanelOpen);
+            if (button) button.textContent = accountTypePanelOpen ? '收起修改类型' : '修改账户类型';
+        }
+
+        function toggleAddAccountPanel() {
+            addAccountPanelOpen = !addAccountPanelOpen;
+            const panel = document.getElementById('addAccountPanel');
+            const button = document.getElementById('toggleAddAccountBtn');
+            if (panel) panel.classList.toggle('open', addAccountPanelOpen);
+            if (button) button.textContent = addAccountPanelOpen ? '收起新增账户' : '新增账户';
+        }
+
+        function toggleAdjustAccountPanel() {
+            adjustAccountPanelOpen = !adjustAccountPanelOpen;
+            const panel = document.getElementById('adjustAccountPanel');
+            const button = document.getElementById('toggleAdjustAccountBtn');
+            if (panel) panel.classList.toggle('open', adjustAccountPanelOpen);
+            if (button) button.textContent = adjustAccountPanelOpen ? '收起余额调整' : '账户余额调整';
+        }
+
+        // 选择账户
+        function selectAccount(id) {
+            selectedAccountId = selectedAccountId === id ? null : id;
+            document.getElementById('accountSelect').value = id || '';
+            updateAccountList();
+        }
+
+        // 更新账户选择框
+        function updateAccountSelects() {
+            const accountSelect = document.getElementById('accountSelect');
+            const transferFrom = document.getElementById('transferFrom');
+            const transferTo = document.getElementById('transferTo');
+
+            const options = accounts.map(acc => `<option value="${acc.id}">${acc.name} (¥${acc.balance.toFixed(2)})</option>`).join('');
+
+            accountSelect.innerHTML = '<option value="">-- 选择账户 --</option>' + options;
+            transferFrom.innerHTML = '<option value="">-- 选择转出账户 --</option>' + options;
+            transferTo.innerHTML = '<option value="">-- 选择转入账户 --</option>' + options;
+            document.getElementById('adjustAccountSelect').innerHTML = '<option value="">-- 选择账户 --</option>' + options;
+            const accountTypeChangeSelect = document.getElementById('accountTypeChangeSelect');
+            if (accountTypeChangeSelect) {
+                accountTypeChangeSelect.innerHTML = '<option value="">-- 选择账户 --</option>' + options;
+                if (selectedAccountId) {
+                    accountTypeChangeSelect.value = selectedAccountId;
+                }
+            }
+
+            if (selectedAccountId) {
+                accountSelect.value = selectedAccountId;
+            }
+        }
+
+        // 更新统计
+        function updateStats() {
+            let totalAssets = 0;
+            let totalDebts = 0;
+            let totalIncome = 0;
+            let totalExpense = 0;
+            const debtTypes = ['房贷', '信用卡', '花呗'];
+
+            accounts.forEach(acc => {
+                const accountType = acc.type ? acc.type.toString().trim() : '';
+                if (debtTypes.includes(accountType)) {
+                    totalDebts += acc.balance;
+                } else {
+                    totalAssets += acc.balance;
+                }
+            });
+
+            transactions.forEach(t => {
+                if (t.type === 'income') {
+                    if (t.source === 'manual') totalIncome += t.amount;
+                } else if (t.type === 'expense') {
+                    totalExpense += t.amount;
+                }
+            });
+
+            // 计算按月统计
+            const statsMonthEl = document.getElementById('statsMonth');
+            let selectedMonth = statsMonthEl && statsMonthEl.value ? statsMonthEl.value : new Date().toISOString().slice(0,7);
+            if (statsMonthEl && !statsMonthEl.value) statsMonthEl.value = selectedMonth;
+
+            let monthlyIncome = 0;
+            let monthlyExpense = 0;
+            transactions.forEach(t => {
+                // 仅统计 income/expense 类型
+                if (t.type !== 'income' && t.type !== 'expense') return;
+                const d = t.isoTime ? new Date(t.isoTime) : new Date(t.time);
+                if (isNaN(d.getTime())) return;
+                const ym = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+                if (ym === selectedMonth) {
+                    if (t.type === 'income' && t.source === 'manual') monthlyIncome += t.amount;
+                    else if (t.type === 'expense') monthlyExpense += t.amount;
+                }
+            });
+
+            const netAssets = totalAssets - totalDebts;
+
+            document.getElementById('totalAssets').textContent = `¥${totalAssets.toFixed(2)}`;
+            document.getElementById('netAssets').textContent = `¥${netAssets.toFixed(2)}`;
+            document.getElementById('totalDebts').textContent = `¥${totalDebts.toFixed(2)}`;
+            document.getElementById('totalIncome').textContent = `¥${totalIncome.toFixed(2)}`;
+            document.getElementById('totalExpense').textContent = `¥${totalExpense.toFixed(2)}`;
+            const monthlyIncomeEl = document.getElementById('monthlyIncome');
+            const monthlyExpenseEl = document.getElementById('monthlyExpense');
+            if (monthlyIncomeEl) monthlyIncomeEl.textContent = `¥${monthlyIncome.toFixed(2)}`;
+            if (monthlyExpenseEl) monthlyExpenseEl.textContent = `¥${monthlyExpense.toFixed(2)}`;
+        }
+
+        // 更新交易记录列表
+        function updateTransactionList() {
+            const list = document.getElementById('transactionList');
+            const categoryFilterEl = document.getElementById('transactionCategoryFilter');
+            const selectedCategory = categoryFilterEl ? categoryFilterEl.value : 'all';
+
+            const visible = transactions.filter(t => {
+                if (selectedCategory && selectedCategory !== 'all') {
+                    return (t.category && t.category === selectedCategory);
+                }
+                return true;
+            });
+
+            if (visible.length === 0) {
+                const msg = (selectedCategory && selectedCategory !== 'all') ? `未找到符合“${selectedCategory}”类别的交易记录` : '暂无交易记录';
+                list.innerHTML = `<div class="empty-state"><p>${msg}</p></div>`;
+                return;
+            }
+
+            list.innerHTML = visible.map(t => {
+                let content = '';
+                let amountClass = '';
+                let amountDisplay = '';
+
+                if (t.type === 'transfer') {
+                    content = `
+                        <div class="transaction-category">🔄 转账</div>
+                        <div class="transaction-account">${t.fromAccountName} → ${t.toAccountName}</div>
+                    `;
+                    amountClass = 'expense';
+                    amountDisplay = `-¥${t.amount.toFixed(2)}`;
+                } else {
+                    content = `
+                        <div class="transaction-category">${t.category} ${t.remark ? '(' + t.remark + ')' : ''}</div>
+                        <div class="transaction-account">${t.accountName}</div>
+                    `;
+                    amountClass = t.type === 'income' ? 'income' : 'expense';
+                    amountDisplay = (t.type === 'income' ? '+' : '-') + `¥${t.amount.toFixed(2)}`;
+                }
+
+                return `
+                    <div class="transaction-item">
+                        <div class="transaction-info">
+                            ${content}
+                            <div style="font-size: 11px; opacity: 0.6; margin-top: 4px;">${t.time}</div>
+                        </div>
+                        <div class="transaction-amount ${amountClass}">${amountDisplay}</div>
+                        <button class="btn btn-danger" onclick="deleteTransaction(${t.id})">删除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 初始化
+        setType('income');
+        // 设置默认月份为当前月
+        const statsMonthElInit = document.getElementById('statsMonth');
+        if (statsMonthElInit) statsMonthElInit.value = new Date().toISOString().slice(0,7);
+        const accountTypePanel = document.getElementById('accountTypePanel');
+        if (accountTypePanel) accountTypePanel.classList.remove('open');
+        updateUI();
+    </script>
+</body>
+</html>
